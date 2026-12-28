@@ -76,7 +76,13 @@ button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit}
 .btn{display:block;width:100%;min-height:54px;padding:12px 16px;border-radius:4px;background:var(--ink);color:#fff;font-family:var(--disp);font-size:17px;line-height:1.4;letter-spacing:.04em;text-align:center;transition:transform .14s var(--ease),background-color .2s}
 .btn:active{transform:translateY(2px)}
 .btn:disabled{background:#aab1b8}
-.hero .btn{background:var(--paper);color:var(--ink)}
+.hero .btn{background:var(--paper);color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.22)}
+.hero .btn:active{box-shadow:0 1px 0 rgba(0,0,0,.22)}
+#draw{font-size:clamp(16px,4vw,18px);text-wrap:balance}
+@media(hover:hover){
+  .hero .btn:hover{background:var(--tint)}
+  .tabs button:not([aria-current]):hover{color:var(--key)}
+}
 .btn.line{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 .lnk{display:inline-block;min-height:44px;padding:9px 6px;font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
 .who{margin-top:9px;font-size:14px;line-height:1.6;font-weight:700}
@@ -286,19 +292,32 @@ select.field{padding-right:36px;background:#fff url("data:image/svg+xml,%3Csvg x
 
 /* 記入の紙（生年月日） */
 .scrim{position:fixed;inset:0;z-index:30;overflow:auto;overscroll-behavior:contain;background:rgba(10,14,18,.62);animation:dim .2s ease-out}
-.slip{position:relative;background:#fff;color:var(--ink);padding:calc(env(safe-area-inset-top,0px) + 26px) max(24px,calc((100% - 400px)/2)) 22px;box-shadow:0 20px 40px rgba(0,0,0,.3);animation:slip .36s var(--ease)}
+.slip{position:relative;width:min(100%,464px);margin-inline:auto;background:#fff;color:var(--ink);border-top:5px solid var(--key);border-radius:0 0 16px 16px;padding:calc(env(safe-area-inset-top,0px) + 20px) clamp(16px,5vw,32px) calc(20px + var(--safe));box-shadow:0 20px 40px rgba(0,0,0,.3);animation:slip .36s var(--ease)}
 @keyframes slip{from{transform:translateY(-100%)}}
 @keyframes dim{from{opacity:0}}
 .slip h2{font-size:25px;line-height:1.4;margin-bottom:4px}
 .slip p{font-size:15px;line-height:1.7}
 .cells{position:relative;margin:14px 0 0}
 #cellBox{display:flex;align-items:center;gap:3px}
-.cells i{flex:1 1 0;height:52px;border:2px solid var(--ink);border-radius:3px;display:grid;place-items:center;font:400 25px/1 var(--num)}
-.cells i.at{background:var(--pop)}
-.cells i.mute{color:#737b84}
+.cells i{flex:1 1 0;min-width:0;height:clamp(44px,13vw,52px);border:1px solid #87919a;border-radius:5px;display:grid;place-items:center;font:700 clamp(16px,5.2vw,23px)/1 var(--body);font-variant-numeric:tabular-nums}
+#setupLead,#setupNote{color:var(--sub)}
+#setupNote{font-size:14px;text-wrap:balance}
+#saveBirth{background:var(--dark)}
+@media(max-width:359px){
+  #cellBox{gap:2px}
+  .cells u{font-size:12px;padding:0}
+  .slip .pv{font-size:14px}
+}
+@media(min-width:520px) and (min-height:640px){
+  .slip{margin-block:clamp(24px,10vh,100px) 24px;border-radius:16px}
+}
+.cells i.at{background:var(--pop);color:var(--onpop);border-color:var(--ink)}
+.cells i.mute{color:#626d77;background:#f4f6f8}
 .cells u{text-decoration:none;font-weight:700;font-size:14px;padding:0 3px 0 1px}
 .cells input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:0;padding:0}
 .cells:focus-within{outline:3px solid var(--key);outline-offset:5px;border-radius:2px}
+.cells:has(input[aria-invalid=true]){outline-color:var(--red)}
+.slip .pv .nb{white-space:normal;word-break:normal}
 .pv{min-height:3.5em;margin:12px 0 14px;font-weight:700}
 .slip .lnk{display:block;margin:6px auto 0}
 
@@ -493,14 +512,14 @@ select.field{padding-right:36px;background:#fff url("data:image/svg+xml,%3Csvg x
 <div class="scrim hidden" id="setup">
   <div class="slip" role="dialog" aria-modal="true" aria-labelledby="setupH">
     <h2 id="setupH">あなたの生年月日</h2>
-    <p id="setupLead">西暦から数字8けたで入れてください。</p>
+    <p id="setupLead">西暦の年月日を8桁で入力してください。</p>
     <div class="seg" id="eraSeg" role="group" aria-label="年の入れ方"><button data-e="">西暦</button><button data-e="昭和">昭和</button><button data-e="平成">平成</button></div>
     <div class="cells" id="cells"><span id="cellBox" aria-hidden="true"></span>
       <input type="text" id="birth" inputmode="numeric" autocomplete="bday" maxlength="10" aria-label="生年月日" aria-describedby="setupLead birthPreview"></div>
     <p class="pv bun" id="birthPreview" aria-live="polite"></p>
-    <button class="btn" id="saveBirth">この生年月日で占う</button>
-    <button class="lnk" id="skipBirth">いまは入れない</button>
-    <p class="note" id="setupNote" style="margin-top:6px">生年月日はこのスマホの中だけに保存し、どこにも送信しません。</p>
+    <button class="btn" id="saveBirth">この生年月日で進む</button>
+    <button class="lnk" id="skipBirth">入力せずに戻る</button>
+    <p class="note" id="setupNote" style="margin-top:6px">生年月日はこの端末にだけ保存し、外部には送信しません。</p>
   </div>
 </div>
 <canvas id="kami" aria-hidden="true"></canvas><canvas id="fx" aria-hidden="true"></canvas>
@@ -1969,10 +1988,10 @@ function refresh(){
   DETAIL.forEach(id => $(id).classList.toggle('hidden', !torn));
   topCv.classList.toggle('away', torn);
   const other = !!tempBirth;
-  $('draw').textContent = torn ? (WIDE.matches ? '札を画像で送る' : '今日の運勢を読む') : !V ? '生年月日を入れて札をめくる' : other ? 'この人の札をめくる' : '今日の札をめくる';
+  $('draw').textContent = torn ? (WIDE.matches ? '札を画像で送る' : '今日の運勢を読む') : !V ? '生年月日を入力する' : other ? 'この人の札をめくる' : '今日の札をめくる';
   $('subs').classList.toggle('hidden', !torn); $('send').classList.toggle('hidden', WIDE.matches);
   $('whoLine').classList.toggle('hidden', torn);
-  $('whoLine').textContent = V ? `${birthText(V.b).replace(/（.*?）/, '')}生まれ・${STAR[V.honmei]}` : INFO ? '暦と生まれた日から、今日の札が決まります' : '';
+  $('whoLine').textContent = V ? `${birthText(V.b).replace(/（.*?）/, '')}生まれ・${STAR[V.honmei]}` : INFO ? '暦と生年月日で、今日の運勢を占います。' : '';
   $('backSelf').classList.toggle('hidden', !other);
   $('backSelf').textContent = birth ? '自分の札にもどる' : '暦だけの画面にもどる';
   $('changeBtn').textContent = birth ? '自分の生年月日を変える' : '自分の生年月日を入れる';
@@ -2317,8 +2336,8 @@ function showSetup(forOther, push = true){
   if (Tear.soft) Tear.kill();
   modal(true); const el = $('setup'); el.classList.remove('hidden'); el.dataset.other = forOther ? '1' : '';
   $('setupH').textContent = forOther ? 'その人の生年月日' : 'あなたの生年月日';
-  $('saveBirth').textContent = forOther ? 'この人を占う' : 'この生年月日で占う';
-  $('setupNote').textContent = forOther ? 'この生年月日は保存せず、どこにも送信しません。' : '生年月日はこのスマホの中だけに保存し、どこにも送信しません。'; $('skipBirth').textContent = forOther ? 'もどる' : 'いまは入れない';
+  $('saveBirth').textContent = forOther ? 'この人の札へ進む' : 'この生年月日で進む';
+  $('setupNote').textContent = forOther ? 'この生年月日は保存せず、どこにも送信しません。' : '生年月日はこの端末にだけ保存し、外部には送信しません。'; $('skipBirth').textContent = forOther ? 'もどる' : '入力せずに戻る';
   $('birth').value = ''; setEra('', !forOther && birth); $('birth').focus();
 }
 // 年の入れ方（西暦・昭和・平成）。切り替えても、入れた日付は引き継ぐ
@@ -2329,7 +2348,7 @@ function setEra(e, iso){
   const v = iso || parseBirth($('birth').value), w = v && eraOfDate(v), len = e ? 6 : 8; era = e;
   $('eraSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.e === e));
   $('cellBox').innerHTML = (e ? `<u>${e}</u>` : '') + Array.from({ length: len }, (_, i) => `<i></i>${i === len - 5 ? '<u>年</u>' : i === len - 3 ? '<u>月</u>' : i === len - 1 ? '<u>日</u>' : ''}`).join('');
-  $('setupLead').textContent = e ? '年・月・日を2けたずつ入れてください。' : '西暦から数字8けたで入れてください。';
+  $('setupLead').textContent = e ? '年・月・日を2桁ずつ入力してください。' : '西暦の年月日を8桁で入力してください。';
   $('birth').value = !v ? '' : !e ? v.replace(/-/g, '') : w[0] === e ? String(w[1]).padStart(2, '0') + v.slice(5, 7) + v.slice(8) : '';
   $('birth').dispatchEvent(new Event('input'));
 }
@@ -2350,14 +2369,14 @@ $('birth').addEventListener('input', () => {
   const len = era ? 6 : 8, n = digits($('birth').value).slice(0, len), v = parseBirth(n), pv = $('birthPreview'), eg = ERA_EG[era], bad = n.length === len && !v;
   $('cellBox').querySelectorAll('i').forEach((c, i) => { c.textContent = n ? n[i] || '' : eg[0][i]; c.className = !n ? 'mute' : i === n.length ? 'at' : ''; });
   pv.classList.toggle('err', bad); $('birth').setAttribute('aria-invalid', bad);
-  pv.innerHTML = v ? `<span class="nb">${birthText(v)}生まれ</span><br>本命星は${STAR[honmeiOf(v)]}` : bun(bad ? (era ? `${era}にない日付です。年月日を確かめてください。` : '存在しない日付か、範囲の外です。1900年から今日までの日付を入れてください。') : n ? '' : `例は${eg[1]}です。`).join('<wbr>');
+  pv.innerHTML = v ? `<span class="nb">${birthText(v)}生まれ</span><br>本命星は${STAR[honmeiOf(v)]}` : bun(bad ? (era ? `${era}にない日付です。年月日を確かめてください。` : '存在しない日付か、範囲の外です。1900年から今日までの日付を入れてください。') : n ? '' : `入力例　${eg[1]}`).join('<wbr>');
 });
 // 途中を押しても、いつも最後の桁から直せるようにする
 ['focus', 'click'].forEach(n => $('birth').addEventListener(n, () => { const e = $('birth'), k = e.value.length; try{ e.setSelectionRange(k, k); }catch(x){} }));
 $('birth').addEventListener('keydown', e => { if (e.key === 'Enter') $('saveBirth').click(); });
 $('saveBirth').onclick = () => {
   const v = parseBirth($('birth').value);
-  if (!v){ if (!$('birthPreview').classList.contains('err')) $('birthPreview').innerHTML = bun(`数字${era ? 6 : 8}けたで入れてください。${ERA_EG[era][1]}なら${ERA_EG[era][0]}です。`).join('<wbr>'); $('birthPreview').classList.add('err'); $('birth').setAttribute('aria-invalid', true); $('birth').focus(); return; }
+  if (!v){ if (!$('birthPreview').classList.contains('err')) $('birthPreview').innerHTML = bun(`数字${era ? 6 : 8}桁で入れてください。${ERA_EG[era][1]}なら${ERA_EG[era][0]}です。`).join('<wbr>'); $('birthPreview').classList.add('err'); $('birth').setAttribute('aria-invalid', true); $('birth').focus(); return; }
   $('birth').blur();
   if ($('setup').dataset.other) tempBirth = v; else { birth = v; tempBirth = null; store.set(LS_BIRTH, v); }
   opener = $('draw'); showMain(); if (curTab !== 'today') setTab('today'); scrollTo({ top: 0 });
