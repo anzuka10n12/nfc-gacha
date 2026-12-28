@@ -1940,6 +1940,7 @@ const md = s => `${+s.slice(5, 7)}/${+s.slice(8)}`, mdw = s => `${md(s)}（${WD[
 let V = null;          // いま見せている人の札 { b, own, r, charm, sp, se, pal }
 let torn = false, busy = false, small = false, pulling = false;
 const topCv = $('topSheet'), fudaCv = $('fuda'), texCv = document.createElement('canvas');
+texCv.style.display = 'none'; document.body.append(texCv); // ページの言語（日本語）の書体で描かれるよう、見えない形で置いておく
 function paintAll(){
   const w = $('sheets').getBoundingClientRect().width || 330, d = Math.min(3, devicePixelRatio || 1), W = Math.round(w * d), H = Math.round(w * d * RATIO);
   [topCv, fudaCv, texCv].forEach(c => { if (c.width !== W || c.height !== H){ c.width = W; c.height = H; } });
