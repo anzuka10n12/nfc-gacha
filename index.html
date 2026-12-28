@@ -494,11 +494,13 @@ select.field{padding-right:36px;background:#fff url("data:image/svg+xml,%3Csvg x
         <div class="agewrap" id="ageWrap"></div>
         <p class="hint">年齢は今年の誕生日を迎えた後の満年齢です（誕生日前は1歳引きます）。学年は4月2日〜12月31日生まれの場合で、1月1日〜4月1日生まれ（早生まれ）は1学年上です。長寿祝いと厄年は数え年で示しています（地域や寺社により満年齢の場合もあります）。</p>
       </div></details>
-      <details class="tool" id="setTool"><summary>文字・動き・バックアップ</summary><div class="in">
+      <details class="tool" id="setTool"><summary>文字・動き・音・バックアップ</summary><div class="in">
         <label id="fontLb">文字の大きさ</label>
         <div class="seg" id="fontSeg" role="group" aria-labelledby="fontLb"><button data-z="1">標準</button><button data-z="1.15">大</button><button data-z="1.3">特大</button></div>
         <label id="motionLb">めくるときの動き</label>
         <div class="seg two2" id="motionSeg" role="group" aria-labelledby="motionLb"><button data-m="on">あり</button><button data-m="off">なし</button></div>
+        <label id="soundLb">紙をめくる音</label>
+        <div class="seg two2" id="soundSeg" role="group" aria-labelledby="soundLb"><button data-sound="on">あり</button><button data-sound="off">なし</button></div>
         <label>記録のバックアップ</label>
         <div class="acts"><button class="btn line" id="bkExport">記録をファイルに書き出す</button><button class="btn line" id="bkImport">ファイルから記録を読み込む</button></div>
         <input type="file" id="bkFile" accept="application/json,.json" hidden>
@@ -1717,6 +1719,78 @@ async function shareCard(v){
 }
 function saveFile(blob, name){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 
+// 紙の音。短いノイズを帯域ごとに整え、繊維の切れる細かな山を重ねる。
+const PaperSound = (() => {
+  const key = 'koyomi.paperSound', active = new Set();
+  let enabled = store.get(key) !== 'off', ctx, next = 0, generation = 0;
+  function unlock(){
+    if (!enabled || document.hidden) return;
+    try {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio) return;
+      if (!ctx || ctx.state === 'closed'){ ctx = new Audio(); next = 0; }
+      if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    } catch(e){} // 音が使えなくても日めくりは続ける
+  }
+  function stop(){
+    for (const node of active) { try { node.stop(); } catch(e){} }
+    active.clear(); next = 0; generation++;
+  }
+  function play(kind, speed = 0, delay = 0){
+    if (!enabled || !ctx || document.hidden || ctx.state !== 'running') return;
+    try {
+      const rip = kind === 'rip', end = kind === 'end', rnd = Math.random;
+      const rate = ctx.sampleRate, duration = rip ? .045 - .022 * speed : end ? .145 : .082;
+      const buffer = ctx.createBuffer(1, Math.ceil(rate * duration), rate), pcm = buffer.getChannelData(0);
+      const alpha = hz => 1 - Math.exp(-2 * Math.PI * hz / rate);
+      const low = alpha(rip ? 650 + 600 * speed : 260);
+      const high = alpha((rip ? 3700 + 4200 * speed : end ? 2600 : 4200) * (.85 + rnd() * .3));
+      const level = (rip ? .21 + .09 * speed : end ? .24 : .13) * (.82 + .18 * rnd());
+      let bass = 0, air = 0, grain = 1;
+      const decay = Math.exp(-1 / (rate * (rip ? .0017 : .006)));
+      for (let i = 0; i < pcm.length; i++){
+        const t = i / pcm.length, noise = rnd() * 2 - 1;
+        air += high * (noise - air); bass += low * (air - bass);
+        grain *= decay;
+        if (rnd() < (rip ? 200 : 65) / rate) grain = .35 + .65 * rnd();
+        const env = Math.min(1, i / (rate * (rip ? .0006 : .004))) * (1 - t) ** 2;
+        pcm[i] = (air - bass) * level * env * (.32 + .68 * grain);
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buffer; src.connect(ctx.destination);
+      const now = ctx.currentTime, at = now + delay;
+      // 同一描画フレームで複数の繊維が切れても、音の頭を少しずつずらす。
+      const start = rip ? Math.max(at, Math.min(next, at + .036)) : at;
+      src.onended = () => { active.delete(src); src.disconnect(); };
+      src.start(start); active.add(src);
+      if (rip) next = start + .009;
+    } catch(e){}
+  }
+  // 初回のタップではオーディオの起動を待つ。古い操作の音は後から鳴らさない。
+  function ready(fn){
+    if (!enabled || !ctx || document.hidden) return;
+    if (ctx.state === 'running'){ fn(); return; }
+    const id = generation, now = performance.now();
+    try { ctx.resume().then(() => {
+      if (generation === id && performance.now() - now < 300) fn();
+    }).catch(() => {}); } catch(e){}
+  }
+  function quick(withEnd = true){
+    for (let i = 0; i < 10; i++) play('rip', .75, .014 * i);
+    if (withEnd) play('end', 0, .14);
+  }
+  const buttons = $('soundSeg').querySelectorAll('button');
+  function show(){ buttons.forEach(b => b.setAttribute('aria-pressed', (b.dataset.sound === 'on') === enabled)); }
+  buttons.forEach(b => b.onclick = () => {
+    enabled = b.dataset.sound === 'on'; store.set(key, b.dataset.sound); show();
+    if (enabled){ unlock(); ready(() => play('grab')); } else stop();
+  });
+  show();
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+  window.addEventListener('pagehide', stop);
+  return { unlock, play, grab: () => ready(() => play('grab')), quick: (end) => ready(() => quick(end)) };
+})();
+
 /* ===== 紙をちぎる =====
    日めくりの1枚を、たわむ紙として動かす（布のシミュレーション。描画は canvas 2D だけ）。
    上の端で綴じてあり、指で引く力が続くと端から順にちぎれて、最後は舞い落ちる */
@@ -1754,14 +1828,23 @@ const Tear = (() => {
   }
   // (x,y)＝指の位置。つまんだ所のまわりを一緒に動かす
   function hold(x, y){
-    grab = { x0: x, y0: y, x, y, z: 0, tx: x, ty: y, tz: 0, pts: [] };
+    grab = { movedAt: performance.now(), speed: 0, x0: x, y0: y, x, y, z: 0, tx: x, ty: y, tz: 0, pts: [] };
     for (let k = VX; k < N; k++){ const dx = S[k * 2] - x, dy = S[k * 2 + 1] - y; if (dx * dx + dy * dy < 32 * 32) grab.pts.push([k, dx, dy]); }
     if (!grab.pts.length){ let b = VX, bd = 1e9; for (let k = VX; k < N; k++){ const e = Math.hypot(S[k * 2] - x, S[k * 2 + 1] - y); if (e < bd){ bd = e; b = k; } } grab.pts.push([b, S[b * 2] - x, S[b * 2 + 1] - y]); }
     grab.pts.forEach(p => { M[p[0]] = 0; });
   }
-  function move(x, y, z){ if (!grab) return; grab.x = x; grab.y = y; const d = Math.hypot(x - grab.x0, y - grab.y0); grab.z = z !== undefined ? z : Math.min(120, d * .7); }
+  function move(x, y, z){
+    if (!grab) return;
+    const now = performance.now(), dt = Math.max(4, now - grab.movedAt);
+    grab.speed = Math.min(1, Math.hypot(x - grab.x, y - grab.y) / dt / 1.5);
+    grab.movedAt = now;
+    grab.x = x; grab.y = y; const d = Math.hypot(x - grab.x0, y - grab.y0); grab.z = z !== undefined ? z : Math.min(120, d * .7); }
   function release(){ if (!grab) return; grab.pts.forEach(p => { M[p[0]] = 1; }); grab = null; path = null; if (ripped) auto = true; }
-  const detach = k => { att[k] = 0; M[k] = 1; ripped++; if (ripped % 2 && navigator.vibrate) try{ navigator.vibrate(6); }catch(e){} };
+  const detach = (k, sp) => {
+    att[k] = 0; M[k] = 1; ripped++;
+    const speed = grab && performance.now() - grab.movedAt < 85 ? grab.speed : 0;
+    PaperSound.play('rip', .55 * sp / 80 + .45 * speed);
+    if (ripped % 2 && navigator.vibrate) try{ navigator.vibrate(6); }catch(e){} };
   function rip(dt){
     if (free) return;
     let gx = grab ? grab.x0 : ox + w * .8, over = 0, best = -1, bd = 1e9;
@@ -1774,7 +1857,7 @@ const Tear = (() => {
     let sp = over > (ripped ? 3 : 24) ? Math.min(80, 16 + over * .9) : 0;
     if (auto) sp = Math.max(sp, 52); if (ripped > NX * .72) sp = Math.max(sp, 70);
     if (cb.soft) sp = 0;
-    ripAcc += sp * dt; while (ripAcc >= 1){ ripAcc--; let b = -1, m = 1e9; for (let i = 0; i <= NX; i++) if (att[i]){ const d = Math.abs(S[i * 2] - gx); if (d < m){ m = d; b = i; } } if (b < 0) break; detach(b); }
+    ripAcc += sp * dt; while (ripAcc >= 1){ ripAcc--; let b = -1, m = 1e9; for (let i = 0; i <= NX; i++) if (att[i]){ const d = Math.abs(S[i * 2] - gx); if (d < m){ m = d; b = i; } } if (b < 0) break; detach(b, sp); }
   }
   function normals(){
     for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++){ const k = (j * VX + i) * 3, a = (j * VX + Math.max(0, i - 1)) * 3, b = (j * VX + Math.min(NX, i + 1)) * 3, c = (Math.max(0, j - 1) * VX + i) * 3, d = (Math.min(NY, j + 1) * VX + i) * 3;
@@ -2275,6 +2358,7 @@ function commit(){ // ちぎれた瞬間に記録する（自分の札だけ）
 }
 let fell = false, replay = false;
 function onTorn(){ // ちぎれた：記録して、生まれた日から今日までの暦を飛ばす
+  PaperSound.play('end');
   torn = true; fell = false; pending = commit();
   if (RM.matches || !V) return;
   // 演出は3回目までは全部、そのあとは短く（「もう一度めくる」のときは全部）
@@ -2304,22 +2388,24 @@ function tearByButton(){
   if (Tear.soft) Tear.kill();
   if (busy || torn || !INFO) return;
   scrollTo({ top: 0 });
-  if (RM.matches){ torn = shown = true; pending = commit(); paintUnder(); refresh(); finish(); return; }
-  if (startTear()){ pulling = true; Tear.pull(); return; }
+  PaperSound.unlock();
+  if (RM.matches){ PaperSound.quick(); torn = shown = true; pending = commit(); paintUnder(); refresh(); finish(); return; }
+  if (startTear()){ pulling = true; PaperSound.grab(); Tear.pull(); return; }
   // 紙の描画が使えない端末：1枚をそのまま落とす
+  PaperSound.quick(false);
   busy = true; const a = topCv.animate ? topCv.animate([{ transform: 'none' }, { transform: 'translate(-20px,40px) rotate(-5deg)', offset: .3 }, { transform: 'translate(-90px,110vh) rotate(-24deg)' }], { duration: 900, easing: 'cubic-bezier(.5,0,.8,.6)' }) : null;
   const fin = () => { onTorn(); onGone(); }; if (a) a.onfinish = fin; else fin();
 }
 // 指で引く：下か横へ動いたら紙を引き、上へ動いたら画面を送る
 {
   let st = null;
-  const down = (x, y) => { st = !torn && !busy ? { x, y, on: false } : Tear.on ? st : null; };
+  const down = (x, y) => { if (V && !torn && !busy) PaperSound.unlock(); st = !torn && !busy ? { x, y, on: false } : Tear.on ? st : null; };
   const mv = (x, y, e) => { if (!st) return; const dx = x - st.x, dy = y - st.y;
     if (!st.on){ if (Math.hypot(dx, dy) < 5) return; if (scrollY > 6 && Math.abs(dy) > Math.abs(dx)){ st = null; return; } if (dy < 0 && -dy > Math.abs(dx)){ st = null; return; }
       if (!V){ st = null; if (e.cancelable) e.preventDefault(); showSetup(false); return; }
-      if (!startTear()){ st = null; tearByButton(); return; } st.on = true; Tear.hold(st.x, st.y); }
+      if (!startTear()){ st = null; tearByButton(); return; } st.on = true; PaperSound.grab(); Tear.hold(st.x, st.y); }
     if (e.cancelable) e.preventDefault(); Tear.move(x, y); };
-  const up = () => { if (st && st.on) Tear.release(); st = null; };
+  const up = () => { if (st && st.on){ PaperSound.unlock(); Tear.release(); } st = null; };
   const s = $('sheets');
   s.addEventListener('touchstart', e => { if (Tear.soft) Tear.kill(); const t = e.touches[0]; down(t.clientX, t.clientY); }, { passive: true });
   s.addEventListener('touchmove', e => mv(e.touches[0].clientX, e.touches[0].clientY, e), { passive: false });
