@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2475"/><stop offset="1" stop-color="#120b26"/></linearGradient></defs>
-  <rect width="512" height="512" fill="url(#b)"/>
-  <circle cx="256" cy="256" r="168" fill="none" stroke="#f2d38a" stroke-width="14"/>
-  <circle cx="256" cy="256" r="196" fill="none" stroke="#c99b45" stroke-width="4" opacity=".7"/>
-  <text x="256" y="322" text-anchor="middle" font-size="190" font-family="Shippori Mincho, Yu Mincho, Hiragino Mincho ProN, serif" font-weight="800" fill="#f2d38a">暦</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><clipPath id="a"><rect width="512" height="512" rx="112"/></clipPath><clipPath id="n"><path d="M560 -30C430 220 220 430 -30 560L560 560Z"/></clipPath></defs><g clip-path="url(#a)"><path fill="#ffffff" d="M0 0h512v512H0z"/><circle cx="256" cy="256" r="178" fill="#e02a1c"/><g clip-path="url(#n)"><path fill="#15171a" d="M0 0h512v512H0z"/><circle cx="256" cy="256" r="178" fill="#ffc814"/><circle cx="212" cy="212" r="158" fill="#15171a"/></g><path fill="#c9d1d8" d="M560 -30C430 220 220 430 -30 560C186 392 392 186 560 -30Z"/></g></svg>
