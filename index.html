@@ -1922,7 +1922,7 @@ function bun(t){
   const out = []; if (!wordSeg) return [t];
   for (const { segment: s } of wordSeg.segment(t)){
     const p = out[out.length - 1];
-    if (p && (/^[ぁ-ん、。」）』・ー〜！？]+$/.test(s) || /[「（『0-9０-９〜]$/.test(p) || /^[おご]$/.test(p) || (/^[一-龠々]+$/.test(p) && /^[一-龠々]/.test(s) && p.length + s.length < 7))) out[out.length - 1] += s; else out.push(s);
+    if (p && !/^[おご]$/.test(s) && (/^[ぁ-ん、。」）』・ー〜！？]+$/.test(s) || /\/$|[（「『][^）」』]*$/.test(p) || /[「（『0-9０-９〜]$/.test(p) || /^[おご]$/.test(p) || (/[ァ-ヴー]$/.test(p) && /^[ァ-ヴー]/.test(s)) || p === '落ち' || (/^[一-龠々]+$/.test(p) && /^[一-龠々]/.test(s) && p.length + s.length < 7))) out[out.length - 1] += s; else out.push(s);
   }
   return out;
 }
