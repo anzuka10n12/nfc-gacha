@@ -228,7 +228,7 @@ select.field{padding-right:36px;background:#fff url("data:image/svg+xml,%3Csvg x
 .zk{display:block;width:100%;position:relative}
 .zk .im{display:block;aspect-ratio:1/1.12;border-radius:3px;overflow:hidden;background:var(--tint)}
 .zk svg,.zk canvas{display:block;width:100%;height:100%}
-.zk.none .im svg{filter:grayscale(1) contrast(.42) brightness(1.5);opacity:.42}
+.zk.none .im svg{opacity:.72}
 .zk b{display:flex;justify-content:space-between;align-items:baseline;font:800 16px/1.3 var(--disp);margin-top:7px}
 .zk b em{font:700 15px/1.3 var(--body)}
 .pips{display:flex;gap:3px;margin-top:4px}
@@ -251,11 +251,12 @@ select.field{padding-right:36px;background:#fff url("data:image/svg+xml,%3Csvg x
 
 /* ツール */
 .tools{display:grid;gap:4px;margin-top:20px}
-.tool{background:var(--tint);border-radius:4px}
-.tool summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:62px;padding:0 18px;font:800 18px/1.4 var(--disp);cursor:pointer}
-.tool summary::-webkit-details-marker{display:none}
-.tool summary::after{content:"";width:18px;height:18px;flex:none;background:linear-gradient(var(--ink),var(--ink)) center/18px 3px no-repeat,linear-gradient(var(--ink),var(--ink)) center/3px 18px no-repeat;transition:transform .24s var(--ease)}
-.tool[open] summary::after{background-size:18px 3px,0 0}
+#moreToday.plain > summary{display:none}
+.tool,.more > summary{background:var(--tint);border-radius:4px}
+.tool summary,.more > summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:62px;padding:0 18px;font:800 18px/1.4 var(--disp);cursor:pointer}
+.tool summary::-webkit-details-marker,.more > summary::-webkit-details-marker{display:none}
+.tool summary::after,.more > summary::after{content:"";width:18px;height:18px;flex:none;background:linear-gradient(var(--ink),var(--ink)) center/18px 3px no-repeat,linear-gradient(var(--ink),var(--ink)) center/3px 18px no-repeat;transition:transform .24s var(--ease)}
+.tool[open] summary::after,.more[open] > summary::after{background-size:18px 3px,0 0}
 .tool .in{padding:2px 18px 22px}
 .tool label{display:block;font-size:15px;font-weight:700;margin:14px 0 5px}
 .tool .in>.field:first-child{margin-top:4px}
@@ -426,10 +427,13 @@ select.field{padding-right:36px;background:#fff url("data:image/svg+xml,%3Csvg x
   <!-- 今日 -->
   <section class="sec hidden rise" id="personal" data-tab="today"></section>
   <button class="sec pop move hidden" id="movePanel" data-tab="today" aria-pressed="false"></button>
-  <section class="sec dark hidden rise" id="boardPanel" data-tab="today"></section>
-  <section class="sec hidden rise" id="hourPanel" data-tab="today"></section>
-  <section class="sec ground hidden rise" id="weekPanel" data-tab="today"></section>
-  <section class="sec rise" id="countPanel" data-tab="today"></section>
+  <details class="more" id="moreToday" data-tab="today">
+    <summary>くわしく見る</summary>
+    <section class="sec dark hidden rise" id="boardPanel" data-tab="today"></section>
+    <section class="sec hidden rise" id="hourPanel" data-tab="today"></section>
+    <section class="sec ground hidden rise" id="weekPanel" data-tab="today"></section>
+    <section class="sec rise" id="countPanel" data-tab="today"></section>
+  </details>
   <section class="sec" id="others" data-tab="today" style="padding-top:0">
     <div class="acts">
       <button class="btn hidden" id="backSelf">自分の札にもどる</button>
@@ -448,6 +452,7 @@ select.field{padding-right:36px;background:#fff url("data:image/svg+xml,%3Csvg x
       <select class="field" id="pickWhat" aria-label="用事"></select><span>に合う日を、</span>
       <label class="chk"><input type="checkbox" id="pickHol">土日・祝日だけでさがす</label>
     </div>
+    <p class="note" id="pickLegend">●の数が多いほど、その用事に合う日です。●●●が最も合います。</p>
     <div class="picks" id="pickList"></div>
     <p class="note">明日から90日間を、六曜・十二直・選日（天赦日・一粒万倍日・不成就日・三隣亡など）の昔からの決まりに照らし、合う順に並べています。重んじる暦注は地域や家によって違うため、目安としてお使いください。</p>
   </section>
@@ -568,13 +573,13 @@ const BRANCH_DIR = ['北','北東','北東','東','南東','南東','南','南�
 // 本命星がいる宮の意味（その日の自分の居場所）
 const PALACE = {
   '北':{score:2, title:'静かに力をためる日', msg:'表に出るより、準備や考えごとに向いています。無理に動かず、体を休めると次につながります。', work:'資料の読み込みや下準備', love:'深い話ができる日'},
-  '南西':{score:3, title:'コツコツが実を結ぶ日', msg:'地道な作業がはかどります。目立たない仕事ほど、あとで評価されます。', work:'ルーティンの丁寧な仕上げ', love:'身近な人への気づかい'},
-  '東':{score:4, title:'動き出すと流れに乗れる日', msg:'思い立ったらまず一歩。新しい提案や連絡は、今日のうちに出してみましょう。', work:'企画や提案を出す', love:'自分から声をかける'},
-  '南東':{score:5, title:'縁と信用に恵まれる日', msg:'人とのつながりが広がります。頼まれごとを気持ちよく引き受けると、信用が増えます。', work:'調整・交渉ごと', love:'紹介や再会にご縁'},
+  '南西':{score:3, title:'地道な作業がはかどる日', msg:'確認や仕上げなど、地道な作業向き。', work:'ルーティンの丁寧な仕上げ', love:'身近な人への気づかい'},
+  '東':{score:4, title:'新しいことを始めるのに向く日', msg:'新しい提案や連絡を出すのに向いています。', work:'企画や提案を出す', love:'自分から声をかける'},
+  '南東':{score:5, title:'人との調整や交渉に向く日', msg:'人とのつながりが広がります。頼まれごとを気持ちよく引き受けると、信用が増えます。', work:'調整・交渉ごと', love:'紹介や再会'},
   '中央':{score:2, title:'足元を固める日', msg:'周りの動きに振り回されやすい日。大きな決断は避け、いつも通りを丁寧に。', work:'確認作業と見直し', love:'聞き役に回る'},
-  '北西':{score:5, title:'実力が認められる日', msg:'責任ある役目が回ってきやすく、目上の人の引き立ても。堂々と取り組みましょう。', work:'リーダー役・決裁ごと', love:'頼られて信頼が深まる'},
-  '西':{score:4, title:'楽しみと実りの日', msg:'会話や食事の場で運気が上がります。お金の流れも良いですが、使いすぎには注意。', work:'雑談から良い案が出る', love:'食事やお茶に誘う'},
-  '北東':{score:3, title:'切り替えの日', msg:'流れが変わる節目。やり方を見直したり、引き継ぎを整えたりするのに向いています。', work:'手順の見直し・引き継ぎ', love:'関係の新しい一歩'},
+  '北西':{score:5, title:'実力が認められる日', msg:'責任ある役目や、決裁ごとに向いています。', work:'リーダー役・決裁ごと', love:'頼られて信頼が深まる'},
+  '西':{score:4, title:'楽しみと実りの日', msg:'会話や食事の場に向いています。使いすぎには注意。', work:'雑談から良い案が出る', love:'食事やお茶に誘う'},
+  '北東':{score:3, title:'切り替えの日', msg:'やり方の見直しや、引き継ぎの整理に向いています。', work:'手順の見直し・引き継ぎ', love:'関係の新しい一歩'},
   '南':{score:4, title:'注目される日', msg:'ひらめきが冴え、人前に出ると評価されます。感情的な言い方にだけ気をつけて。', work:'発表・プレゼン', love:'第一印象が光る'}
 };
 // 一粒万倍日（節月の地支 → その日の地支）
@@ -793,7 +798,7 @@ const CHARMS = [
   ['過ぎたるは猶及ばざるが如し', '今日は「ほどほど」を意識する', '論語'],
   ['己の欲せざる所は人に施す勿れ', '自分がされて嫌なことはしない', '論語'],
   ['学びて時に之を習う、亦説ばしからずや', '覚えたことを一度おさらいする', '論語'],
-  ['徳は孤ならず、必ず隣あり', '誠実さは、必ず誰かが見ている', '論語'],
+  ['徳は孤ならず、必ず隣あり', '徳のある人には仲間ができる、という意味。', '論語'],
   ['足るを知る者は富む', 'すでにあるものを数えてみる', '老子'],
   ['上善は水の若し', '逆らわず、しなやかに', '老子'],
   ['天は自ら助くる者を助く', 'まず自分から動く', '西洋のことわざ'],
@@ -802,20 +807,20 @@ const CHARMS = [
   ['蒔かぬ種は生えぬ', '小さな種まきを一つしておく', 'ことわざ'],
   ['桃栗三年柿八年', '実りには時間がかかるもの', 'ことわざ'],
   ['口は災いの元', '言う前に、ひと呼吸おく', 'ことわざ'],
-  ['捨てる神あれば拾う神あり', 'だめでも、別の道がきっとある', 'ことわざ'],
+  ['捨てる神あれば拾う神あり', '一方でだめでも、別の助けがある、という意味。', 'ことわざ'],
   ['鉄は熱いうちに打て', 'やる気のあるうちに始める', 'ことわざ'],
   ['住めば都', '今いる場所の良さを見つける', 'ことわざ'],
-  ['日日是好日', 'どんな日も、かけがえのない一日', '禅語（雲門）'],
+  ['日日是好日', '毎日を丁寧に過ごす、という意味。', '禅語（雲門）'],
   ['行雲流水', '流れにまかせて、こだわらない', '禅語'],
   ['和顔愛語', 'やわらかい表情と、やさしい言葉で', '仏教の言葉'],
   ['知足', '「もう十分」と思える心を持つ', '仏教の言葉'],
   ['一意専心', '一つのことに心を込める', '四字熟語'],
   ['有言実行', '口にしたことを一つやり遂げる', '四字熟語'],
   ['油断大敵', '慣れた作業ほど、気をつけて', '四字熟語'],
-  ['以心伝心', '言葉にしなくても伝わる思いがある', '禅語'],
+  ['以心伝心', '口に出さなくても伝わる、という意味。', '禅語'],
   ['晴耕雨読', '天気に合わせて、無理なく過ごす', '四字熟語'],
   ['春風駘蕩', 'のんびり、おおらかに', '四字熟語'],
-  ['雲外蒼天', '雲の向こうには、青空がある', '四字熟語']
+  ['雲外蒼天', '苦労の先に良いことがある、という意味。', '四字熟語']
 ];
 // 文字列から決まった数を作る（FNV-1a）
 function hashStr(s){ let h = 2166136261; for (const ch of s){ h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -1988,16 +1993,25 @@ function refresh(){
   DETAIL.forEach(id => $(id).classList.toggle('hidden', !torn));
   topCv.classList.toggle('away', torn);
   const other = !!tempBirth;
-  $('draw').textContent = torn ? (WIDE.matches ? '札を画像で送る' : '今日の運勢を読む') : !V ? '生年月日を入力する' : other ? 'この人の札をめくる' : '今日の札をめくる';
+  $('draw').textContent = torn ? (WIDE.matches ? '札を画像で送る' : '運勢のところへ') : !V ? '生年月日を入力する' : other ? 'この人の札をめくる' : '今日の札をめくる';
   $('subs').classList.toggle('hidden', !torn); $('send').classList.toggle('hidden', WIDE.matches);
   $('whoLine').classList.toggle('hidden', torn);
   $('whoLine').textContent = V ? `${birthText(V.b).replace(/（.*?）/, '')}生まれ・${STAR[V.honmei]}` : INFO ? '暦と生年月日で、今日の運勢を占います。' : '';
   $('backSelf').classList.toggle('hidden', !other);
   $('backSelf').textContent = birth ? '自分の札にもどる' : '暦だけの画面にもどる';
   $('changeBtn').textContent = birth ? '自分の生年月日を変える' : '自分の生年月日を入れる';
+  $('changeBtn').classList.toggle('hidden', !birth);
   $('sheetText').textContent = torn && V ? `札は${V.r.rank}。${V.r.P.title}。御守り言葉は「${V.charm[0]}」。` : INFO ? `今日の暦。${wareki(TODAY)}。${INFO.rokuyo}。${INFO.kan}${INFO.shi}。${INFO.kichi.map(k => k[0]).join('、')}` : '';
   if (torn && V) renderDetail();
+  const more = $('moreToday');
+  more.classList.toggle('plain', !torn);
+  if (!torn) more.open = true;
+  else if (!more.dataset.seen){ more.open = false; more.dataset.seen = '1'; }
 }
+$('moreToday').addEventListener('toggle', e => {
+  const more = e.currentTarget;
+  if (more.open) more.querySelectorAll('.rise').forEach(el => el.classList.add('in'));
+});
 function renderDetail(){ renderPersonal(); renderMove(); renderBoard(); renderHours(); renderWeek(); kumi($('body')); watch(); }
 
 /* 今日のあなた */
@@ -2009,7 +2023,7 @@ function renderPersonal(){
     <dl class="facts">
       <dt>仕事</dt><dd><b>${r.P.work}</b></dd>
       <dt>人間関係</dt><dd><b>${r.P.love}</b></dd>
-      <dt>ラッキー色</dt><dd><b><i class="swatch" style="background:${col[1]}"></i>${col[0]}</b><small>今日の居場所「${PALACE_NAME[r.luckyStar]}」の色</small></dd>
+      <dt>今日の色</dt><dd><b><i class="swatch" style="background:${col[1]}"></i>${col[0]}</b><small>今日の居場所「${PALACE_NAME[r.luckyStar]}」の色</small></dd>
       <dt>${tempBirth ? 'この人の星' : 'あなたの星'}</dt><dd><b>${STAR[h]}</b><small class="bun">${birthText(b).replace('）', '）<wbr>')}生まれ</small><small class="bun">満${ageOn(b, TODAY)}歳<wbr>・月命星は${STAR[getsumeiOf(b)]}</small></dd>
     </dl>
     <div class="charm"><b>${charm[0]}</b><div><h3>今日の御守り言葉</h3><p>${charm[1]}</p><small>${charm[2]}</small></div></div>`;
@@ -2019,7 +2033,7 @@ const LS_DONE = 'koyomi.done';
 const readDone = () => { try{ const a = JSON.parse(store.get(LS_DONE) || '[]'); return Array.isArray(a) ? a.filter(isDate) : []; }catch(e){ return []; } };
 function renderMove(){
   const on = V.own && readDone().includes(TODAY), el = $('movePanel');
-  el.innerHTML = `<span><small>今日の一手（十二直は「${INFO.choku}」の日）</small><b>${CHOKU_ACT[INFO.choku]}</b></span>${V.own ? `<span class="han">${on ? '済' : '<em>できたら<br>押す</em>'}</span>` : ''}`;
+  el.innerHTML = `<span><small>今日の一手（十二直は「${INFO.choku}」の日）</small><b>${CHOKU_ACT[INFO.choku]}</b></span>${V.own ? `<span class="han">${on ? '済' : '<em>済んだら<br>押す</em>'}</span>` : ''}`;
   el.setAttribute('aria-pressed', on); el.disabled = !V.own; kumi(el.parentNode);
 }
 $('movePanel').onclick = () => { const a = readDone(), on = a.includes(TODAY); store.set(LS_DONE, JSON.stringify((on ? a.filter(d => d !== TODAY) : a.concat(TODAY)).slice(-400))); renderMove(); };
@@ -2096,15 +2110,15 @@ function weekRows(b){
 }
 function weekFlow(rows){
   const avg = a => a.reduce((n, o) => n + o.r.score, 0) / Math.min(3, rows.length), delta = avg(rows.slice(-3)) - avg(rows.slice(0, 3));
-  return delta >= .8 ? ['運勢の波は上向き', '直近は少しずつ流れが上向いています。'] : delta <= -.8 ? ['ひと休みの波', '直近は無理をせず、整える時期です。'] : ['落ち着いた波', '大きな上がり下がりのない流れです。'];
+  return delta >= .8 ? ['最近3日は前の3日より高め', '最近3日の平均が、その前の3日より高くなっています。'] : delta <= -.8 ? ['最近3日は前の3日より低め', '最近3日の平均が、その前の3日より低くなっています。'] : ['最近3日と前の3日はほぼ同じ', '大きな上がり下がりのない流れです。'];
 }
 function renderWeek(){
   const rows = weekRows(V.b); if (!rows.length) return;
   const sc = rows.map(o => o.r.score), max = Math.max(...sc), min = Math.min(...sc), [h, msg] = weekFlow(rows);
-  $('weekPanel').innerHTML = `<h2>${h}</h2><p>${msg}高く掛かっている日ほど、よい日でした。</p>
+  $('weekPanel').innerHTML = `<h2>${h}</h2><p>${msg}札が高い位置にある日ほど、運勢がよい日です。</p>
     <div class="week">${rows.map(({ s, r, offset }, i) => `<button class="wk ${r.score === max ? 'best' : ''}" data-i="${i}" aria-pressed="${!offset}" aria-label="${mdw(s)} ${r.rank}" style="--y:${Math.round((max - r.score) / Math.max(1, max - min) * 100)}px"><span>${offset ? +s.slice(8) + '日' : '今日'}</span><b>${r.rank}</b></button>`).join('')}</div>
     <p class="cap" id="weekCap" aria-live="polite"></p>
-    <p class="note">過去6日と今日。明日の運勢は、明日のお楽しみです。</p>`;
+    <p class="note">過去6日と今日。明日の運勢は、明日表示されます。</p>`;
   const cap = i => { const o = rows[i], k = [o.x.rokuyo].concat(o.x.kichi.filter(q => q[1]).map(q => q[0])); $('weekCap').innerHTML = `<b>${mdw(o.s)}は${o.r.rank}</b>${k.join('・')}。${o.r.P.title}。`; }; cap(rows.length - 1);
   $('weekPanel').querySelectorAll('.wk').forEach(b => b.onclick = () => { $('weekPanel').querySelectorAll('.wk').forEach(o => o.setAttribute('aria-pressed', o === b)); cap(+b.dataset.i); });
 }
@@ -2113,7 +2127,7 @@ function renderWeek(){
 function renderCount(){
   if (!INFO){ $('countPanel').classList.add('hidden'); return; }
   const has = n => x => x.kichi.some(k => k[0] === n), nt = termNext(TODAY);
-  const list = [['天赦日', nextDay(has('天赦日')), f => has('一粒万倍日')(f.x) ? '最上の吉日。一粒万倍日と重なる日' : '最上の吉日'], ['一粒万倍日', nextDay(has('一粒万倍日')), () => '始めごとが実を結ぶ日'], ['開運日', nextDay(dayGood), () => 'よい暦注が重なる日'],
+  const list = [['天赦日', nextDay(has('天赦日')), f => has('一粒万倍日')(f.x) ? '最上の吉日。一粒万倍日と重なる日' : '最上の吉日'], ['一粒万倍日', nextDay(has('一粒万倍日')), () => '始めごとに良いとされる日'], ['開運日', nextDay(dayGood), () => 'よい暦注が重なる日'],
     ['次は「' + (nt ? nt.name : '') + '」の札', nt ? { s: addDays(TODAY, nt.in), n: nt.in } : null, () => `絵が${nt ? SEASONS[SEASON_OF[nt.name]][1] : ''}に変わる日`]].filter(o => o[1]);
   $('countPanel').innerHTML = `<h2>次の大きな日まで、あと何枚</h2><div class="next">${list.map(([n, f, t]) => `<div class="nx"><b>${n}</b><small>${mdw(f.s)}　${t(f)}</small>${f.n ? `<span class="d">${f.n}<em>枚</em></span><div class="pile" style="--p:${Math.max(2, Math.min(5, 340 / f.n)).toFixed(2)}px;width:${Math.round(f.n * Math.max(2, Math.min(5, 340 / f.n)))}px"></div>` : '<span class="d today">今日</span>'}</div>`).join('')}</div>`; kumi($('countPanel'));
 }
@@ -2197,7 +2211,7 @@ $('pickWhat').addEventListener('change', renderPick); $('pickHol').addEventListe
 const MAMORI = on => `<svg viewBox="0 0 32 42" aria-hidden="true"><path d="M16 1q-6 0-6 5t6 5 6-5-6-5Z" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M6 12h20l3 5v21a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V17Z" fill="${on ? '#cf2318' : 'none'}" stroke="${on ? '#cf2318' : 'currentColor'}" stroke-width="2.4"/>${on ? '<path d="M12 20h8v14h-8Z" fill="#fff"/>' : ''}</svg>`;
 function renderRecord(){
   const P = $('recordPanel');
-  if (!birth){ P.innerHTML = `<section class="sec ground"><h2>めくった札が、ここに残ります</h2><p>生年月日を入れて最初の札をめくると、記録・図鑑・称号がたまっていきます。</p><button class="btn line" id="recGo" style="margin-top:22px;color:inherit;box-shadow:inset 0 0 0 2px currentColor">生年月日を入れる</button></section>
+  if (!birth){ P.innerHTML = `<section class="sec ground"><h2>めくった札が、ここに残ります</h2><p>生年月日を入れて最初の札をめくると、記録・図鑑・称号が残ります。</p><button class="btn line" id="recGo" style="margin-top:22px;color:inherit;box-shadow:inset 0 0 0 2px currentColor">生年月日を入れる</button></section>
     <section class="sec" style="padding-bottom:0"><h2>運勢がよいほど、絵が満ちます</h2><p>いまは「${(SEASON || SEASONS[0])[0]}」の札。絵は二十四節気ごとに変わり、全部で120枚あります。</p></section><div class="minis page"></div>`; minis(P.querySelector('.minis'), SEASON || SEASONS[0], () => true); kumi(P); $('recGo').onclick = () => { setTab('today'); showSetup(false); }; return; }
   const s = drawStats(), ss = streakState(), zk = readZukan(), draws = readDraws(), mx = Math.max(1, ...Object.values(s.count)), got = BADGES.filter(b => b[3](s)).length;
   const months = []; for (let i = 11, [y, m] = TODAY.split('-').map(Number); i >= 0; i--){ const d = new Date(Date.UTC(y, m - 1 - i, 1)); months.push(d.toISOString().slice(0, 7)); }
@@ -2208,9 +2222,11 @@ function renderRecord(){
     <section class="sec"><h2>出た札</h2><div class="bars">${RANKS.map((k, i) => `<span>${k}</span><div class="${s.count[k] ? '' : 'z'}"><i style="--i:${i};--w:${s.count[k] / mx}"></i>${s.count[k]}</div>`).join('')}</div>
       <h3>この1年</h3><div class="year">${months.map(mo => { const [y, m] = mo.split('-').map(Number), dn = new Date(Date.UTC(y, m, 0)).getUTCDate(); return `<span>${m}月</span><div>${Array.from({ length: 31 }, (_, i) => { const k = `${mo}-${String(i + 1).padStart(2, '0')}`, r = draws[k]; return i >= dn || k > TODAY ? '<i class="o"></i>' : r ? `<i data-r="${5 - RANKS.indexOf(r)}"></i>` : '<i></i>'; }).join('')}</div>`; }).join('')}</div>
       <div class="key">${RANKS.map((k, i) => `<span class="year" style="display:inline;margin:0"><i data-r="${5 - i}"></i>${k}</span>`).join('')}</div></section>
+    <details class="more"><summary>図鑑と称号を見る</summary>
     <section class="sec" style="padding-top:0"><h2>季節の札図鑑 ${zk.size}/${SEASONS.length * RANKS.length}</h2><p>運勢がよいほど絵が満ちた札になります。絵は二十四節気ごとに変わり、季節が過ぎると1年後までめくれません。</p>
       <div class="zukan">${SEASONS.map(([n], i) => { const have = RANKS.filter(k => zk.has(`${n}|${k}`)); return `<button class="zk ${have.length ? '' : 'none'} ${SEASON && SEASON[0] === n ? 'now' : ''}" data-i="${i}" aria-label="${n}の札 ${have.length}/5枚"><span class="im">${have.length ? `<canvas width="240" height="${Math.round(240 * RATIO)}" data-k="${have[0]}"></canvas>` : ART.svg(n, '66 0 268 300', 'preserveAspectRatio="xMidYMid slice"')}</span><b>${n}${SEASON && SEASON[0] === n ? '<em>いま</em>' : ''}</b><span class="pips">${RANKS.map(k => `<i class="${zk.has(`${n}|${k}`) ? 'on' : ''}"></i>`).join('')}</span></button>`; }).join('')}</div></section>
-    <section class="sec" style="padding-top:0"><h2>称号 ${got}/${BADGES.length}</h2><div class="seals">${BADGES.map(([ic, name, cond, ok], i) => `<div class="sl ${ok(s) ? 'on' : ''}" style="--a:${[-4, 3, -2, 5, -5][i % 5]}deg"><div class="q">${ic}</div><b>${name}</b>${cond}</div>`).join('')}</div></section>`;
+    <section class="sec" style="padding-top:0"><h2>称号 ${got}/${BADGES.length}</h2><div class="seals">${BADGES.map(([ic, name, cond, ok], i) => `<div class="sl ${ok(s) ? 'on' : ''}" style="--a:${[-4, 3, -2, 5, -5][i % 5]}deg"><div class="q">${ic}</div><b>${name}</b>${cond}</div>`).join('')}</div></section>
+    </details>`;
   P.querySelectorAll('.zk canvas').forEach(c => { const se = SEASONS[+c.closest('.zk').dataset.i]; paintFuda(c.getContext('2d'), 240, { pal: ART.pal(se[0]), se, r: { rank: c.dataset.k }, mini: 1 }); });
   kumi(P); P.querySelectorAll('.zk').forEach(b => b.onclick = () => showBig(+b.dataset.i));
 }
@@ -2249,7 +2265,7 @@ function commit(){ // ちぎれた瞬間に記録する（自分の札だけ）
   const saved = first ? ss1.used.filter(d => !lastBefore || d > lastBefore) : [];
   if (saved.length) msgs.push(`身代わり守りが、めくり忘れた${saved.length}日分の連続を守りました`);
   if (ss1.earned.length > ss0.earned.length) msgs.push(`${GUARD_EVERY}日連続。身代わり守りを手に入れました`);
-  if (SEASON && !zk0.has(`${SEASON[0]}|${V.r.rank}`)) msgs.push(`新しい札「${SEASON[0]}の${V.r.rank}」を図鑑に入れました`);
+  if (SEASON && !zk0.has(`${SEASON[0]}|${V.r.rank}`)) msgs.push(`「${SEASON[0]}の${V.r.rank}」を図鑑に追加しました`);
   names().filter(n => !before.includes(n)).forEach(n => msgs.push(`称号「${n}」を手に入れました`));
   return msgs;
 }
