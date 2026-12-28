@@ -239,7 +239,11 @@ select.field{padding-right:36px;background:#fff url("data:image/svg+xml,%3Csvg x
 .year div{display:grid;grid-template-columns:repeat(31,minmax(0,1fr));gap:1.5px}
 .year i{aspect-ratio:1/1.5;border-radius:1px;background:#dfe4e8}
 .year i.o{background:none}
-.year i[data-r="5"]{background:var(--ink)} .year i[data-r="4"]{background:var(--key)} .year i[data-r="3"]{background:color-mix(in srgb,var(--key) 70%,#fff)} .year i[data-r="2"]{background:color-mix(in srgb,var(--key) 48%,#fff)} .year i[data-r="1"]{background:color-mix(in srgb,var(--key) 30%,#fff)}
+#recordPanel i[data-r="5"]{background:#c18a00}
+#recordPanel i[data-r="4"]{background:#d23c2c}
+#recordPanel i[data-r="3"]{background:#008568}
+#recordPanel i[data-r="2"]{background:#1856a0}
+#recordPanel i[data-r="1"]{background:#9961b6}
 .key{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px;font-size:14px}
 .key i{display:inline-block;width:10px;height:15px;border-radius:1px;margin-right:5px;vertical-align:-2px}
 .seals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 10px;margin-top:22px}
@@ -398,8 +402,8 @@ select.field{padding-right:36px;background:#fff url("data:image/svg+xml,%3Csvg x
 }
 /* 少し前の端末：色の混ぜ合わせに対応していないとき */
 @supports not (color:color-mix(in srgb,red 50%,blue)){
-  .hr.l2 i,.hr.l1 i,.year i[data-r="3"],.year i[data-r="2"],.year i[data-r="1"]{background:var(--key)}
-  .hr.l2 i,.year i[data-r="2"]{opacity:.5} .hr.l1 i,.year i[data-r="1"]{opacity:.28} .year i[data-r="3"]{opacity:.7}
+  .hr.l2 i,.hr.l1 i{background:var(--key)}
+  .hr.l2 i{opacity:.5} .hr.l1 i{opacity:.28}
 }
 </style>
 </head>
@@ -2219,7 +2223,7 @@ function renderRecord(){
     <section class="sec ground"><div class="streak"><span class="n">${ss.cur}</span><div><b>日つづけて<br>めくった</b><small>これまでに${s.total}日</small><small>最長${s.streak}日</small></div></div>
       <div class="guards" style="margin-top:22px" role="img" aria-label="身代わり守り ${ss.guards}つ">${[0, 1].map(i => MAMORI(i < ss.guards)).join('')}</div>
       <p class="note">身代わり守りは${ss.guards}つ。次の守りまであと${ss.toNext}日です。7日続けるごとに1つ増え、めくり忘れた日の連続を1日分守ります。守りが足りずに途切れると、持っていた守りもなくなります。${ss.used.length ? `守られた日は${ss.used.slice(-3).map(d => md(d)).join('、')}。` : ''}</p></section>
-    <section class="sec"><h2>出た札</h2><div class="bars">${RANKS.map((k, i) => `<span>${k}</span><div class="${s.count[k] ? '' : 'z'}"><i style="--i:${i};--w:${s.count[k] / mx}"></i>${s.count[k]}</div>`).join('')}</div>
+    <section class="sec"><h2>出た札</h2><div class="bars">${RANKS.map((k, i) => `<span>${k}</span><div class="${s.count[k] ? '' : 'z'}"><i data-r="${s.count[k] ? 5 - i : 0}" style="--i:${i};--w:${s.count[k] / mx}"></i>${s.count[k]}</div>`).join('')}</div>
       <h3>この1年</h3><div class="year">${months.map(mo => { const [y, m] = mo.split('-').map(Number), dn = new Date(Date.UTC(y, m, 0)).getUTCDate(); return `<span>${m}月</span><div>${Array.from({ length: 31 }, (_, i) => { const k = `${mo}-${String(i + 1).padStart(2, '0')}`, r = draws[k]; return i >= dn || k > TODAY ? '<i class="o"></i>' : r ? `<i data-r="${5 - RANKS.indexOf(r)}"></i>` : '<i></i>'; }).join('')}</div>`; }).join('')}</div>
       <div class="key">${RANKS.map((k, i) => `<span class="year" style="display:inline;margin:0"><i data-r="${5 - i}"></i>${k}</span>`).join('')}</div></section>
     <details class="more"><summary>図鑑と称号を見る</summary>
