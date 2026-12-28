@@ -1938,7 +1938,7 @@ const md = s => `${+s.slice(5, 7)}/${+s.slice(8)}`, mdw = s => `${md(s)}（${WD[
   document.querySelector('meta[name=theme-color]').content = PAL.bar || PAL.t; $('art').innerHTML = ART.svg(SEASON ? SEASON[0] : '春分', '0 0 400 300', 'preserveAspectRatio="xMidYMid slice"'); }
 
 let V = null;          // いま見せている人の札 { b, own, r, charm, sp, se, pal }
-let torn = false, busy = false, small = false;
+let torn = false, busy = false, small = false, pulling = false;
 const topCv = $('topSheet'), fudaCv = $('fuda'), texCv = document.createElement('canvas');
 function paintAll(){
   const w = $('sheets').getBoundingClientRect().width || 330, d = Math.min(3, devicePixelRatio || 1), W = Math.round(w * d), H = Math.round(w * d * RATIO);
@@ -2245,7 +2245,7 @@ function onTorn(){ // ちぎれた：記録して、生まれた日から今日�
     reveal(tier){ shown = true; paintUnder(); refresh(); celebrate(tier); },
     done(){ if (fell) finish(); } });
 }
-function onGone(){ fell = true; if (!Stage.on) finish(); }
+function onGone(){ fell = true; pulling = false; if (!Stage.on) finish(); }
 function finish(){ busy = replay = false; if (!shown){ shown = true; paintUnder(); refresh(); } if (V && V.bd && V.own) toast('お誕生日おめでとうございます'); (pending || []).forEach(toast); pending = null; }
 function celebrate(tier){
   const b = fudaCv.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, cols = ['#cf2318', '#ffffff', PAL.pop, PAL.t, PAL.key];
@@ -2257,7 +2257,7 @@ function celebrate(tier){
 function startTear(o){
   if (busy || torn || !INFO) return false;
   busy = true; const r = topCv.getBoundingClientRect();
-  const ok = Tear.begin(texCv, { rect: r, torn: onTorn, done: onGone, back(){ busy = false; topCv.classList.remove('away'); if (o && o.back) o.back(); } });
+  const ok = Tear.begin(texCv, { rect: r, torn: onTorn, done: onGone, back(){ busy = pulling = false; topCv.classList.remove('away'); if (o && o.back) o.back(); } });
   if (ok) topCv.classList.add('away'); else busy = false; return ok;
 }
 function tearByButton(){
@@ -2265,7 +2265,7 @@ function tearByButton(){
   if (busy || torn || !INFO) return;
   scrollTo({ top: 0 });
   if (RM.matches){ torn = shown = true; pending = commit(); paintUnder(); refresh(); finish(); return; }
-  if (startTear()){ Tear.pull(); return; }
+  if (startTear()){ pulling = true; Tear.pull(); return; }
   // 紙の描画が使えない端末：1枚をそのまま落とす
   busy = true; const a = topCv.animate ? topCv.animate([{ transform: 'none' }, { transform: 'translate(-20px,40px) rotate(-5deg)', offset: .3 }, { transform: 'translate(-90px,110vh) rotate(-24deg)' }], { duration: 900, easing: 'cubic-bezier(.5,0,.8,.6)' }) : null;
   const fin = () => { onTorn(); onGone(); }; if (a) a.onfinish = fin; else fin();
@@ -2286,7 +2286,8 @@ function tearByButton(){
   s.addEventListener('touchend', up); s.addEventListener('touchcancel', up);
   s.addEventListener('mousedown', e => { if (e.button) return; if (Tear.soft) Tear.kill(); down(e.clientX, e.clientY); });
   addEventListener('mousemove', e => { if (st) mv(e.clientX, e.clientY, e); }); addEventListener('mouseup', up);
-  addEventListener('scroll', () => { if (Tear.on && !st && !Tear.free && !torn) Tear.kill(); }, { passive: true });
+  // 画面を送ったら紙を戻す。ボタンや紙押しでめくっている間は、戻さずに画面のほうを上へ戻す
+  addEventListener('scroll', () => { if (scrollY < 4 || !Tear.on || st || Tear.free || torn) return; if (pulling) scrollTo(0, 0); else Tear.kill(); }, { passive: true });
 }
 // 紙を押すだけでもめくれる（引いたあとの指離れは数えない）
 { let p = null; topCv.addEventListener('pointerdown', e => { p = [e.clientX, e.clientY]; }); topCv.addEventListener('click', e => { if (!p || Math.hypot(e.clientX - p[0], e.clientY - p[1]) > 8) return; if (Tear.soft) Tear.kill(); if (!torn && !busy) $('draw').click(); }); }
